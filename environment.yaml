@@ -1,0 +1,18 @@
+name: pbl
+channels:
+  - pytorch
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - cudatoolkit=10.2
+  - pytorch
+  - torchaudio
+  - tensorboard
+  - swig
+  - numpy
+
+  - pip
+  - pip:
+    - -r requirements.txt
+prefix: pbl

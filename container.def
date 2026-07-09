@@ -1,0 +1,127 @@
+Bootstrap: docker
+From: ubuntu:22.04 
+
+# vim: ft=sh
+
+# Description of this container.
+%help
+    This is a basic singularity image for general python execution with a focus on deep learning.
+
+
+# Metadata for this container
+%labels
+    Author gaetan.lepage@inria.fr
+    Version v0.1.0
+
+
+# List of host files to be copied inside the container.
+%files
+    # `pip` requirements list for the project
+    requirements.txt
+
+    # `exputils` pip package
+    /scratch/andromeda/aballou/packages/exputils /opt
+    /scratch/andromeda/aballou/packages/social_gym /opt
+    /scratch/andromeda/aballou/packages/GPro /opt
+    /scratch/andromeda/aballou/packages/oyster /opt
+    /scratch/andromeda/aballou/packages/multiparty_interaction_simulator /opt
+
+
+# The `%environment` section allows you to define environment variables that will be set at runtime.
+# Note that these variables are not made available at build time by their inclusion in the
+# `%environment` section.
+# This means that if you need the same variables during the build process, you should also define
+# them in your `%post` section.
+%environment
+    export HUGGINGFACE_HUB_CACHE=/tmp
+
+
+# This section is where we download files from the internet with tools like git and wget, install
+# new software and libraries, write configuration files, create new directories, etc.
+%post
+    export DEBIAN_FRONTEND="noninteractive"
+    export TZ="Europe/Paris"
+
+    ################
+    # APT packages #
+    ################
+
+    # Update Ubuntu apt repository
+    apt update
+
+    # Upgrade packages
+    apt upgrade -y
+
+    # Install apt packages
+    alias apt_install="apt install -y --no-install-recommends"
+
+    # Build tools (for installing some python packages from source)
+    apt_install build-essential
+    apt_install cmake
+    apt_install gcc
+    apt_install git
+    apt_install nvidia-cuda-toolkit     # To build GPURir (provides the cmake cuda compiler)
+    apt_install libtool \
+                libffi-dev \
+                libsm6 \
+                libxext6 \
+                libosmesa6-dev \
+                libgl1-mesa-dev \
+                libglew-dev \
+                libxml2-dev \
+                libxslt-dev \
+                libglfw3 \
+                libglib2.0-0 \
+                libxrender1 \
+                libpcre3-dev
+
+    # Python
+    apt_install curl                    # To download `get-pip.py` from the internet
+    apt_install ca-certificates         # Required by `curl`
+    apt_install python3.10                 # Latest version of Python
+    apt_install python3-dev             # Header files, a static library and development tools for
+                                        # building Python modules and more.
+    apt_install python3-distutils       # Support for building and installing additional Python
+                                        # modules
+
+    # Miscellaneous
+    apt_install time                    # Measures how much time a shell command takes to run
+    apt_install swig                    # Needed for gym's box2d environments
+
+
+
+    #########
+    # Python #
+    ##########
+
+    # Link `python3` to `python` for ease of use
+    ln -sf /usr/bin/python3 /usr/bin/python
+
+    # Install pip
+    curl https://bootstrap.pypa.io/get-pip.py -o /tmp/get-pip.py
+    python /tmp/get-pip.py
+
+    # Install some pip packages
+    alias pip_install="python -m pip install"
+
+    pip_install -U pip setuptools
+
+    pip install setuptools==68
+
+    # Install exputils
+    pip_install -e /opt/exputils
+
+    # Install other projects requirements
+    pip_install -r /requirements.txt
+
+    pip_install git+https://github.com/pybox2d/pybox2d.git
+
+    pip_install /opt/multiparty_interaction_simulator
+
+    #pip_install cython scikit-image            
+
+    pip_install -e /opt/social_gym
+
+    pip_install -e /opt/oyster
+
+    pip install -e /opt/GPro
